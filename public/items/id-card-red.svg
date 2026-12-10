@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#27272a" stroke-width="0.7"/>
+    </pattern>
+  </defs>
+  <rect width="320" height="240" fill="#111317"/>
+  <rect width="320" height="240" fill="url(#grid)"/>
+  <rect x="12" y="12" width="296" height="216" rx="12" fill="none" stroke="#27272a" stroke-width="1.5"/>
+  <path d="M140 40 L160 72 L180 40" fill="none" stroke="#ef4444" stroke-width="6"/>
+              <rect x="96" y="74" width="128" height="114" rx="10" fill="#f1f5f9" stroke="#52525b" stroke-width="2"/>
+              <circle cx="132" cy="118" r="18" fill="#64748b"/>
+              <rect x="160" y="104" width="48" height="10" rx="3" fill="#475569"/>
+              <rect x="160" y="122" width="38" height="8" rx="3" fill="#64748b"/>
+              <rect x="114" y="154" width="92" height="16" rx="3" fill="#0f172a" opacity="0.25"/>
+  <text x="24" y="214" fill="#a1a1aa" font-family="monospace" font-size="11" letter-spacing="1.5">VISITOR ID // RED LANYARD</text>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#27272a" stroke-width="0.7"/>
+    </pattern>
+  </defs>
+  <rect width="320" height="240" fill="#111317"/>
+  <rect width="320" height="240" fill="url(#grid)"/>
+  <rect x="12" y="12" width="296" height="216" rx="12" fill="none" stroke="#27272a" stroke-width="1.5"/>
+  <rect x="116" y="54" width="88" height="146" rx="16" fill="#18181b" stroke="#52525b" stroke-width="2.5"/>
+              <rect x="124" y="64" width="72" height="122" rx="10" fill="#09090b"/>
+              <rect x="144" y="70" width="32" height="6" rx="3" fill="#94a3b8" opacity="0.8"/>
+  <text x="24" y="214" fill="#a1a1aa" font-family="monospace" font-size="11" letter-spacing="1.5">GALAXY S // CLEAR BUMPER</text>
+</svg>

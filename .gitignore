@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+.test-dist/
+data/*.runtime.json
+.env.*
+!.env.example
+data/store.json
+*.tsbuildinfo

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#27272a" stroke-width="0.7"/>
+    </pattern>
+  </defs>
+  <rect width="320" height="240" fill="#111317"/>
+  <rect width="320" height="240" fill="url(#grid)"/>
+  <rect x="12" y="12" width="296" height="216" rx="12" fill="none" stroke="#27272a" stroke-width="1.5"/>
+  <path d="M134 62 C134 46 186 46 186 62" fill="none" stroke="#f59e0b" stroke-width="5"/>
+              <rect x="100" y="64" width="120" height="136" rx="24" fill="#27272a" stroke="#52525b" stroke-width="2"/>
+              <rect x="116" y="128" width="88" height="54" rx="10" fill="#09090b" fill-opacity="0.35" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="24" y="214" fill="#a1a1aa" font-family="monospace" font-size="11" letter-spacing="1.5">WILDCRAFT // BLACK NYLON</text>
+</svg>

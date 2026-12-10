@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#27272a" stroke-width="0.7"/>
+    </pattern>
+  </defs>
+  <rect width="320" height="240" fill="#111317"/>
+  <rect width="320" height="240" fill="url(#grid)"/>
+  <rect x="12" y="12" width="296" height="216" rx="12" fill="none" stroke="#27272a" stroke-width="1.5"/>
+  <rect x="86" y="78" width="148" height="104" rx="12" fill="#92400e" stroke="#52525b" stroke-width="2"/>
+              <line x1="88" y1="92" x2="232" y2="92" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 4"/>
+              <rect x="184" y="114" width="52" height="32" rx="6" fill="#09090b" fill-opacity="0.45" stroke="#d97706" stroke-width="1.5"/>
+  <text x="24" y="214" fill="#a1a1aa" font-family="monospace" font-size="11" letter-spacing="1.5">FOSSIL SLIM // TAN LEATHER</text>
+</svg>
