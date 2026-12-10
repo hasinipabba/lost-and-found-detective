@@ -33,10 +33,8 @@ interface StepProps {
 }
 
 export function Step1Type({
-  flashingOption,
   onSelectType,
 }: {
-  flashingOption: string | null;
   onSelectType: (type: ItemType) => void;
 }) {
   const prefersReduced = useReducedMotion();
@@ -69,11 +67,7 @@ export function Step1Type({
             transition={
               prefersReduced ? { duration: 0 } : { duration: 0.25, delay: i * 0.07 }
             }
-            className={`hard-press border-2 border-[var(--ink)] p-6 text-left flex flex-col justify-between gap-6 ${
-              flashingOption === card.key
-                ? "bg-[var(--accent)]"
-                : "bg-[var(--paper)] hover:bg-[var(--accent)]/25"
-            }`}
+            className="hard-press border-2 border-[var(--ink)] p-6 text-left flex flex-col justify-between gap-6 bg-[var(--paper)] hover:bg-[var(--accent)]/25"
           >
             <div className="flex items-center justify-between">
               <span className="border-2 border-[var(--ink)] bg-[var(--accent)] p-2">
@@ -312,11 +306,9 @@ export function Step3LocationDetails({ draft, updateDraft, onNext, onBack }: Ste
 }
 
 export function Step4When({
-  flashingOption,
   onSelectWhen,
   onBack,
 }: {
-  flashingOption: string | null;
   onSelectWhen: (label: string, hoursAgo: number) => void;
   onBack: () => void;
 }) {
@@ -328,7 +320,6 @@ export function Step4When({
             key={w.label}
             label={w.label.toUpperCase()}
             index={idx}
-            flashing={flashingOption === w.label}
             onClick={() => onSelectWhen(w.label, w.hoursAgo)}
           />
         ))}
@@ -418,11 +409,9 @@ export function Step5Clues({ draft, updateDraft, onNext, onBack }: StepProps) {
 }
 
 export function Step6Handover({
-  flashingOption,
   onSelectHandover,
   onBack,
 }: {
-  flashingOption: string | null;
   onSelectHandover: (opt: string) => void;
   onBack: () => void;
 }) {
@@ -440,7 +429,6 @@ export function Step6Handover({
             key={opt}
             label={opt.toUpperCase()}
             index={idx}
-            flashing={flashingOption === opt}
             onClick={() => onSelectHandover(opt)}
           />
         ))}

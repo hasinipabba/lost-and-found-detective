@@ -2,7 +2,6 @@
 
 import React, { Suspense, useCallback, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useReducedMotion } from "framer-motion";
 import { prependLocalId } from "@/lib/clientCache";
 import { ItemType } from "@/lib/types";
 import { QuizDraft, SAMPLE_PHOTOS } from "@/components/quiz/quizConfig";
@@ -19,13 +18,11 @@ import {
 function QuizContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const prefersReduced = useReducedMotion();
 
-  const initialType: ItemType =
-    searchParams.get("type") === "found" ? "found" : "lost";
+  const requestedType = searchParams.get("type");
+  const initialType: ItemType = requestedType === "found" ? "found" : "lost";
 
-  const [step, setStep] = useState(1);
-  const [flashingOption, setFlashingOption] = useState<string | null>(null);
+  const [step, setStep] = useState(requestedType === "lost" || requestedType === "found" ? 2 : 1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,16 +56,6 @@ function QuizContent() {
     },
     []
   );
-
-  function advanceAfterFlash(optionKey: string, apply: () => void) {
-    setFlashingOption(optionKey);
-    const delay = prefersReduced ? 0 : 120;
-    setTimeout(() => {
-      apply();
-      setFlashingOption(null);
-      setStep((s) => Math.min(7, s + 1));
-    }, delay);
-  }
 
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -199,10 +186,10 @@ function QuizContent() {
 
       {step === 1 && (
         <Step1Type
-          flashingOption={flashingOption}
-          onSelectType={(t) =>
-            advanceAfterFlash(t, () => updateDraft("reportType", t))
-          }
+          onSelectType={(type) => {
+            updateDraft("reportType", type);
+            setStep(2);
+          }}
         />
       )}
       {step === 2 && (
@@ -223,14 +210,11 @@ function QuizContent() {
       )}
       {step === 4 && (
         <Step4When
-          flashingOption={flashingOption}
           onBack={() => setStep(3)}
-          onSelectWhen={(label, hrs) =>
-            advanceAfterFlash(label, () => {
-              updateDraft("whenLabel", label);
-              updateDraft("hoursAgo", hrs);
-            })
-          }
+          onSelectWhen={(label, hoursAgo) => {
+            setDraft((previous) => ({ ...previous, whenLabel: label, hoursAgo }));
+            setStep(5);
+          }}
         />
       )}
       {step === 5 && (
@@ -243,11 +227,11 @@ function QuizContent() {
       )}
       {step === 6 && (
         <Step6Handover
-          flashingOption={flashingOption}
           onBack={() => setStep(5)}
-          onSelectHandover={(opt) =>
-            advanceAfterFlash(opt, () => updateDraft("handover", opt))
-          }
+          onSelectHandover={(option) => {
+            updateDraft("handover", option);
+            setStep(7);
+          }}
         />
       )}
       {step === 7 && (

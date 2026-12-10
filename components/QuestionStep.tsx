@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useCallback } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 interface QuestionStepProps {
@@ -28,6 +28,9 @@ export function QuestionStep({
   children,
 }: QuestionStepProps) {
   const prefersReduced = useReducedMotion();
+  const focusNewQuestion = useCallback((heading: HTMLHeadingElement | null) => {
+    if (heading && current > 1) heading.focus();
+  }, [current]);
   const pct = Math.max(0, Math.min(100, (current / total) * 100));
 
   return (
@@ -66,7 +69,7 @@ export function QuestionStep({
           className="space-y-6"
         >
           <div className="space-y-2">
-            <h2 tabIndex={-1} ref={(heading) => { if (heading && current > 1) heading.focus(); }} className="font-display text-4xl sm:text-6xl leading-[0.9] text-[var(--ink)]">
+            <h2 tabIndex={-1} ref={focusNewQuestion} className="font-display text-4xl sm:text-6xl leading-[0.9] text-[var(--ink)]">
               {question}
             </h2>
             {subtitle && (
