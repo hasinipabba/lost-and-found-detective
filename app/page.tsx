@@ -13,6 +13,7 @@ import {
 import { LiveBoard } from "@/components/LiveBoard";
 import { StatsGrid } from "@/components/StatsGrid";
 import { TickerBand } from "@/components/TickerBand";
+import { readCachedJson, writeCachedJson } from "@/lib/clientCache";
 import { Item, Match } from "@/lib/types";
 
 type PublicItem = Omit<Item, "private_details">;
@@ -50,20 +51,16 @@ export default function HomePage() {
       .then((json) => {
         if (!active) return;
         setBoard(json);
-        if (typeof window !== "undefined") {
-          localStorage.setItem("lfd_techify_board", JSON.stringify(json));
-        }
+        writeCachedJson("lfd_techify_board", json);
         setNotice(null);
       })
       .catch(() => {
         if (!active) return;
-        if (typeof window !== "undefined") {
-          const cached = localStorage.getItem("lfd_techify_board");
-          if (cached) {
-            setBoard(JSON.parse(cached) as BoardSnapshot);
-            setNotice("SHOWING CACHED BOARD SNAPSHOT WHILE RECONNECTING.");
-            return;
-          }
+        const cached = readCachedJson<BoardSnapshot>("lfd_techify_board");
+        if (cached) {
+          setBoard(cached);
+          setNotice("SHOWING CACHED BOARD SNAPSHOT WHILE RECONNECTING.");
+          return;
         }
         setNotice("COULD NOT REACH BOARD API. SHOWING OFFLINE COUNTERS.");
       })

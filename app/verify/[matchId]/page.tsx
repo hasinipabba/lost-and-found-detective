@@ -3,11 +3,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { EvidenceThumb } from "@/components/EvidenceThumb";
+import { ItemPairGrid } from "@/components/ItemPairGrid";
 import { ArrowRightIcon, CheckIcon } from "@/components/Icons";
 import { AnimatedBar, CountUpNumber, SkeletonBlock } from "@/components/MotionPrimitives";
 import { QuestionStep } from "@/components/QuestionStep";
-import { formatPublicPlace, formatShortTime, sanitizePublicCopy } from "@/lib/places";
+import { sanitizePublicCopy } from "@/lib/places";
 import { scorePair } from "@/lib/scoring";
 import { Item, Match } from "@/lib/types";
 
@@ -204,35 +204,12 @@ export default function VerifyMatchPage() {
           </div>
 
           {/* Side by side Lost & Found */}
-          <div className="grid md:grid-cols-2 divide-y-2 md:divide-y-0 md:divide-x-2 divide-[var(--ink)] border-b-2 border-[var(--ink)]">
-            {[
-              { tag: "LOST REPORT", item: lostItem },
-              { tag: "FOUND EVIDENCE", item: foundItem },
-            ].map(({ tag, item }) => (
-              <div key={item.id} className="p-4 flex gap-4">
-                <EvidenceThumb
-                  src={item.image_url}
-                  alt={item.title}
-                  category={item.category}
-                  className="h-24 w-28 shrink-0"
-                />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="font-mono-label text-[var(--ink)]/70">
-                    {tag} · {item.id}
-                  </div>
-                  <div className="font-display text-2xl leading-none text-[var(--ink)] truncate">
-                    {sanitizePublicCopy(item.title)}
-                  </div>
-                  <p className="text-xs text-[var(--ink)]/85 line-clamp-2">
-                    {sanitizePublicCopy(item.public_description)}
-                  </p>
-                  <div className="font-mono-label text-[var(--ink)]/70">
-                    {formatPublicPlace(item.zone)} · {formatShortTime(item.timestamp)}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <ItemPairGrid
+            lostItem={lostItem}
+            foundItem={foundItem}
+            foundLabel="FOUND EVIDENCE"
+            className="border-b-2 border-[var(--ink)]"
+          />
 
           {/* Score Breakdown Rows: TEXT 40, CATEGORY 25, LOCATION 20, TIME 15 */}
           <div className="p-5 space-y-4 border-b-2 border-[var(--ink)]">

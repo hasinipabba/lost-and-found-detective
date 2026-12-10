@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRightIcon, CheckIcon } from "@/components/Icons";
 import { formatPublicPlace, sanitizePublicCopy } from "@/lib/places";
+import { prependLocalId } from "@/lib/clientCache";
 import { CAMPUS_ZONES, ITEM_CATEGORIES } from "@/lib/zones";
 import { CampusZone, ItemType, Match } from "@/lib/types";
 
@@ -86,12 +87,8 @@ function DirectReportContent() {
       setMatches(data.matches ?? []);
       setCreatedId(data.item?.id ?? null);
 
-      if (typeof window !== "undefined" && data.item?.id) {
-        const prev = JSON.parse(localStorage.getItem("lfd_my_reports") || "[]") as string[];
-        localStorage.setItem(
-          "lfd_my_reports",
-          JSON.stringify([data.item.id, ...prev.filter((x) => x !== data.item.id)])
-        );
+      if (data.item?.id) {
+        prependLocalId("lfd_my_reports", data.item.id);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to submit report");

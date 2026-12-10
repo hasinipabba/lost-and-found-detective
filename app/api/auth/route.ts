@@ -5,6 +5,16 @@ const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
   "https://snmaccfvlrbrbmmvinbv.supabase.co";
 
+interface AuthEndpointPayload {
+  user?: { id: string; email?: string };
+  id?: string;
+  email?: string;
+  access_token?: string;
+  msg?: string;
+  error_description?: string;
+  message?: string;
+}
+
 function getServerApiKey(): string {
   return (
     process.env.SUPABASE_SECRET_KEY?.trim() ||
@@ -13,20 +23,41 @@ function getServerApiKey(): string {
   );
 }
 
+async function callAuthEndpoint(
+  endpointPath: string,
+  apiKey: string,
+  body: Record<string, unknown>,
+  fallbackError: string
+): Promise<{ ok: boolean; status: number; payload: AuthEndpointPayload; errorText?: string }> {
+  const res = await fetch(`${SUPABASE_URL}${endpointPath}`, {
+    method: "POST",
+    headers: {
+      apikey: apiKey,
+      "Content-Type": "application/json",
+    },
+    signal: AbortSignal.timeout(10000),
+    body: JSON.stringify(body),
+  });
+  const payload = (await res.json().catch(() => ({}))) as AuthEndpointPayload;
+  const errorText =
+    payload.error_description || payload.msg || payload.message || fallbackError;
+  return { ok: res.ok, status: res.status, payload, errorText };
+}
+
 /**
  * GET /api/auth
- * Returns current signed-in user session and server config status (never returns any API key).
+ * Returns current signed-in user session and server config status.
  */
 export async function GET(request: NextRequest) {
-  const configured = Boolean(getServerApiKey());
-  const user = readSessionCookie(request);
-  return NextResponse.json({ configured, user });
+  return NextResponse.json({
+    configured: Boolean(getServerApiKey()),
+    user: readSessionCookie(request),
+  });
 }
 
 /**
  * POST /api/auth
- * Server-side Supabase Auth proxy using SUPABASE_SECRET_KEY in .env.
- * Supports mode: "signin" | "signup" | "magic" | "local_demo".
+ * Server-side auth proxy using env keys; sets an HMAC-signed HttpOnly session cookie.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -62,40 +93,21 @@ export async function POST(request: NextRequest) {
     const apiKey = getServerApiKey();
     if (!apiKey) {
       return NextResponse.json(
-        { error: "SUPABASE_SECRET_KEY is not configured in .env." },
+        { error: "Authentication key is not configured in .env." },
         { status: 500 }
       );
     }
 
     if (mode === "magic") {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/otp`, {
-        method: "POST",
-        headers: {
-          apikey: apiKey,
-          "Content-Type": "application/json",
-        },
-        signal: AbortSignal.timeout(10000),
-        body: JSON.stringify({ email, create_user: true }),
-      });
-
-      const payload = (await res.json().catch(() => ({}))) as {
-        msg?: string;
-        error_description?: string;
-        message?: string;
-      };
+      const res = await callAuthEndpoint(
+        "/auth/v1/otp",
+        apiKey,
+        { email, create_user: true },
+        "Could not send magic link."
+      );
       if (!res.ok) {
-        return NextResponse.json(
-          {
-            error:
-              payload.error_description ||
-              payload.msg ||
-              payload.message ||
-              `Sign-in link error (${res.status})`,
-          },
-          { status: res.status }
-        );
+        return NextResponse.json({ error: res.errorText }, { status: res.status });
       }
-
       return NextResponse.json({
         user: null,
         message: "Magic sign-in link sent. Check your inbox.",
@@ -110,44 +122,22 @@ export async function POST(request: NextRequest) {
     }
 
     if (mode === "signup") {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
-        method: "POST",
-        headers: {
-          apikey: apiKey,
-          "Content-Type": "application/json",
-        },
-        signal: AbortSignal.timeout(10000),
-        body: JSON.stringify({ email, password }),
-      });
-
-      const payload = (await res.json().catch(() => ({}))) as {
-        user?: { id: string; email?: string };
-        id?: string;
-        email?: string;
-        access_token?: string;
-        msg?: string;
-        error_description?: string;
-        message?: string;
-      };
-
+      const res = await callAuthEndpoint(
+        "/auth/v1/signup",
+        apiKey,
+        { email, password },
+        "Account creation failed."
+      );
       if (!res.ok) {
-        return NextResponse.json(
-          {
-            error:
-              payload.error_description ||
-              payload.msg ||
-              payload.message ||
-              `Account creation error (${res.status})`,
-          },
-          { status: res.status }
-        );
+        return NextResponse.json({ error: res.errorText }, { status: res.status });
       }
-
-      const createdUser = payload.user ?? (payload.id ? { id: payload.id, email: payload.email } : null);
-      if (payload.access_token && createdUser) {
+      const created =
+        res.payload.user ??
+        (res.payload.id ? { id: res.payload.id, email: res.payload.email } : null);
+      if (res.payload.access_token && created) {
         const user: AuthUser = {
-          id: createdUser.id,
-          email: createdUser.email || email,
+          id: created.id,
+          email: created.email || email,
           provider: "supabase",
         };
         return attachSessionCookie(
@@ -155,55 +145,31 @@ export async function POST(request: NextRequest) {
           user
         );
       }
-
       return NextResponse.json({
         user: null,
         message: "Account created. Check your email to confirm before signing in.",
       });
     }
 
-    // Default: signin with email + password
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-      method: "POST",
-      headers: {
-        apikey: apiKey,
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(10000),
-      body: JSON.stringify({ email, password }),
-    });
-
-    const payload = (await res.json().catch(() => ({}))) as {
-      user?: { id: string; email?: string };
-      access_token?: string;
-      error_description?: string;
-      msg?: string;
-      message?: string;
-    };
-
-    if (!res.ok || !payload.user) {
+    const res = await callAuthEndpoint(
+      "/auth/v1/token?grant_type=password",
+      apiKey,
+      { email, password },
+      "Invalid email or password."
+    );
+    if (!res.ok || !res.payload.user) {
       return NextResponse.json(
-        {
-          error:
-            payload.error_description ||
-            payload.msg ||
-            payload.message ||
-            "Invalid email or password.",
-        },
+        { error: res.errorText },
         { status: res.status === 200 ? 401 : res.status }
       );
     }
 
     const user: AuthUser = {
-      id: payload.user.id,
-      email: payload.user.email || email,
+      id: res.payload.user.id,
+      email: res.payload.user.email || email,
       provider: "supabase",
     };
-
-    return attachSessionCookie(
-      NextResponse.json({ user, message: "Signed in." }),
-      user
-    );
+    return attachSessionCookie(NextResponse.json({ user, message: "Signed in." }), user);
   } catch (error) {
     const detail = error instanceof Error ? error.message : "Network error";
     return NextResponse.json(

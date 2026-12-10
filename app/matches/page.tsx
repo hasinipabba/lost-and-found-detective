@@ -3,10 +3,10 @@
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { EvidenceThumb } from "@/components/EvidenceThumb";
+import { ItemPairGrid } from "@/components/ItemPairGrid";
 import { ArrowRightIcon, CheckIcon } from "@/components/Icons";
 import { AnimatedBar, SkeletonBlock, TickingNumber } from "@/components/MotionPrimitives";
-import { formatPublicPlace, formatShortTime, sanitizePublicCopy } from "@/lib/places";
+import { sanitizePublicCopy } from "@/lib/places";
 import { Item, JevDecision, Match, MatchStatus } from "@/lib/types";
 
 type PublicItem = Omit<Item, "private_details">;
@@ -386,35 +386,7 @@ function MatchesContent() {
                 </div>
 
                 {/* Side by Side Lost & Found */}
-                <div className="grid md:grid-cols-2 divide-y-2 md:divide-y-0 md:divide-x-2 divide-[var(--ink)]">
-                  {[
-                    { tag: "LOST REPORT", item: lost },
-                    { tag: "FOUND ITEM", item: found },
-                  ].map(({ tag, item }) => (
-                    <div key={item.id} className="p-4 sm:p-5 flex gap-4 bg-[var(--paper)]">
-                      <EvidenceThumb
-                        src={item.image_url}
-                        alt={item.title}
-                        category={item.category}
-                        className="h-24 w-28 shrink-0"
-                      />
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="font-mono-label text-[var(--ink)]/70">
-                          {tag} · {item.id}
-                        </div>
-                        <h3 className="font-display text-2xl leading-none text-[var(--ink)] truncate">
-                          {sanitizePublicCopy(item.title)}
-                        </h3>
-                        <p className="text-xs text-[var(--ink)]/85 line-clamp-2 leading-relaxed">
-                          {sanitizePublicCopy(item.public_description)}
-                        </p>
-                        <div className="font-mono-label text-[var(--ink)]/75 pt-1">
-                          {formatPublicPlace(item.zone)} · {formatShortTime(item.timestamp)}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <ItemPairGrid lostItem={lost} foundItem={found} />
 
                 {/* Reasons Chips + Muted Doubts */}
                 <div className="border-t-2 border-[var(--ink)] bg-[var(--paper)] px-4 sm:px-5 py-3.5 space-y-2">

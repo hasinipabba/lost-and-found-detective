@@ -7,6 +7,7 @@ import { EvidenceThumb } from "@/components/EvidenceThumb";
 import { ArrowRightIcon } from "@/components/Icons";
 import { SkeletonBlock } from "@/components/MotionPrimitives";
 import { formatPublicPlace, formatShortTime, sanitizePublicCopy } from "@/lib/places";
+import { prependLocalId } from "@/lib/clientCache";
 import { ITEM_CATEGORIES } from "@/lib/zones";
 import { Item } from "@/lib/types";
 
@@ -30,14 +31,7 @@ function CatalogBoardInner({ itemType }: { itemType: "found" | "lost" }) {
   }, [itemType]);
 
   function rememberViewed(id: string) {
-    if (typeof window === "undefined") return;
-    try {
-      const prev = JSON.parse(localStorage.getItem("lfd_recent_viewed") || "[]") as string[];
-      localStorage.setItem(
-        "lfd_recent_viewed",
-        JSON.stringify([id, ...prev.filter((x) => x !== id)].slice(0, 8))
-      );
-    } catch {}
+    prependLocalId("lfd_recent_viewed", id, 8);
   }
 
   const q = searchQuery.trim().toLowerCase();

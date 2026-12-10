@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { readLocalIdList } from "@/lib/clientCache";
 import Link from "next/link";
 import { EvidenceThumb } from "@/components/EvidenceThumb";
 import { ArrowRightIcon } from "@/components/Icons";
@@ -35,11 +36,7 @@ export default function MyReportsPage() {
       .then((d) => {
         if (!active) return;
         setItems(d.items ?? []);
-        if (typeof window !== "undefined") {
-          try {
-            setRecentIds(JSON.parse(localStorage.getItem("lfd_recent_viewed") || "[]"));
-          } catch {}
-        }
+        setRecentIds(readLocalIdList("lfd_recent_viewed"));
       })
       .catch(() => {});
     return () => {
