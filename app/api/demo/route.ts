@@ -22,7 +22,7 @@ export async function POST() {
 
 async function runDemo() {
   try {
-    logAgent("System", "Demo scenario started: 'Black Wallet Lost Near Library'.");
+    await logAgent("System", "Demo scenario started: 'Black Wallet Lost Near Library'.");
 
     const demoDescription =
       "Lost my black Tommy Hilfiger leather bifold wallet near the Library reading tables. Has a small silver coin zipper, a folded 200-rupee note, and a metro card with an orange sticker.";
@@ -53,18 +53,18 @@ async function runDemo() {
       reporter_name: "Aarav Mehta",
     };
 
-    updateStore((s) => {
+    await updateStore((s) => {
       s.items.unshift(lostItem);
     });
 
-    const storeAfterReport = readStore();
+    const storeAfterReport = await readStore();
     const openFound = storeAfterReport.items.filter(
       (i) => i.type === "found" && i.status === "open"
     );
 
     const matches = await runMatcherAgent(lostItem, openFound);
     if (matches.length > 0) {
-      updateStore((s) => {
+      await updateStore((s) => {
         s.matches.unshift(...matches);
       });
     }
@@ -88,8 +88,8 @@ async function runDemo() {
       demoAnswers
     );
 
-    const flags = runFraudGuard({
-      store: readStore(),
+    const flags = await runFraudGuard({
+      store: await readStore(),
       matchId: targetMatch.id,
       foundItem,
       claimantName: lostItem.reporter_name,
@@ -112,7 +112,7 @@ async function runDemo() {
       created_at: new Date().toISOString(),
     };
 
-    updateStore((s) => {
+    await updateStore((s) => {
       s.verifications.unshift(verificationRecord);
       const m = s.matches.find((mx) => mx.id === targetMatch.id);
       if (m) m.status = "verified";

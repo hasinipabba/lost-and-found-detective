@@ -167,14 +167,14 @@ export async function runVisionAgent(input: {
   categoryHint?: string;
 }): Promise<VisionExtraction> {
   const desc = (input.description ?? "").trim();
-  logAgent(
+  await logAgent(
     "Vision",
     `Inspecting submission (${input.imageBase64 ? "photo + text" : "text-only"}) to extract evidence fields.`
   );
 
   if (!hasGeminiKey()) {
     const fallback = fallbackVisionExtract(desc, input.categoryHint);
-    logAgent(
+    await logAgent(
       "Vision",
       `GEMINI_API_KEY absent; used deterministic fallback extractor -> ${fallback.category} (${fallback.title}).`
     );
@@ -231,14 +231,14 @@ Return strictly valid JSON with exact keys:
       used_fallback: false,
     };
 
-    logAgent(
+    await logAgent(
       "Vision",
       `Extracted ${result.category}: "${result.title}" (brand: ${result.brand}, color: ${result.color}, PII=${result.contains_personal_info}, conf=${Math.round(result.confidence * 100)}%).`
     );
     return result;
   } catch (error) {
     const fallback = fallbackVisionExtract(desc, input.categoryHint);
-    logAgent(
+    await logAgent(
       "Vision",
       `Gemini call failed (${error instanceof Error ? error.message : "error"}); fell back to local extractor -> "${fallback.title}".`
     );

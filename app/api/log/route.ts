@@ -7,7 +7,7 @@ import { readStore } from "@/lib/storage";
  */
 export async function GET() {
   try {
-    const store = readStore();
+    const store = await readStore();
     return NextResponse.json({ logs: store.logs.map(({ id, agent, timestamp }) => ({
       id, agent, timestamp, message: agent + " activity",
     })) });

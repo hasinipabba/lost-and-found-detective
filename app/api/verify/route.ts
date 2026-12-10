@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "match_id is required" }, { status: 400 });
     }
 
-    const store = readStore();
+    const store = await readStore();
     const match = store.matches.find((m) => m.id === body.match_id);
     if (!match) {
       return NextResponse.json({ error: `Match ${body.match_id} not found` }, { status: 404 });
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
           flags: [],
           created_at: new Date().toISOString(),
         };
-        updateStore((s) => {
+        await updateStore((s) => {
           if (!s.verifications.some((v) => v.match_id === match.id && v.answers.length === 0 && v.questions.length === 3)) {
             s.verifications.unshift(draft);
           }
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         step: "questions",
         match_id: match.id,
-        questions: readStore().verifications.find((v) => v.match_id === match.id && v.answers.length === 0 && v.questions.length === 3)?.questions ?? questions,
+        questions: (await readStore()).verifications.find((v) => v.match_id === match.id && v.answers.length === 0 && v.questions.length === 3)?.questions ?? questions,
       });
     }
 
@@ -114,8 +114,8 @@ export async function POST(request: NextRequest) {
 
     const judgement = await judgeVerificationAnswers(foundItem, questions, answers);
 
-    const freshStore = readStore();
-    const flags = runFraudGuard({
+    const freshStore = await readStore();
+    const flags = await runFraudGuard({
       store: freshStore,
       matchId: match.id,
       foundItem,
@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
       created_at: new Date().toISOString(),
     };
 
-    const saved = updateStore((s) => {
+    const saved = await updateStore((s) => {
       const m = s.matches.find((mx) => mx.id === match.id);
       if (!m || m.status === "verified" || s.items.some((i) => (i.id === m.found_id || i.id === m.lost_id) && i.status === "claimed")) return false;
       const pendingIndex = s.verifications.findIndex((v) => v.id === latestPending.id);

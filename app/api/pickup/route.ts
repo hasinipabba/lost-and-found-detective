@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (!body || typeof body.match_id !== "string" || typeof body.code !== "string" || !/^[A-Z2-9]{6}$/.test(body.code)) {
     return NextResponse.json({ error: "Provide a match ID and six-character pickup code." }, { status: 400 });
   }
-  const result = updateStore((store) => {
+  const result = await updateStore((store) => {
     const match = store.matches.find((entry) => entry.id === body.match_id && entry.status === "verified");
     const pass = match && store.verifications.find((entry) => entry.match_id === match.id && entry.pickup_code);
     if (!pass?.pickup_code || pass.pickup_code.length !== 6 ||

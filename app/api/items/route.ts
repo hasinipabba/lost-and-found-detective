@@ -8,7 +8,7 @@ import { readStore } from "@/lib/storage";
  */
 export async function GET(request: NextRequest) {
   try {
-    const store = readStore();
+    const store = await readStore();
     const { searchParams } = new URL(request.url);
     const user = readSessionCookie(request);
     const mine = searchParams.get("mine") === "1";

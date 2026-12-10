@@ -17,7 +17,7 @@ export interface FraudCheckInput {
  * 2. They make more than 3 claims in an hour
  * 3. Their answers match only the public description
  */
-export function runFraudGuard(input: FraudCheckInput): string[] {
+export async function runFraudGuard(input: FraudCheckInput): Promise<string[]> {
   const flags: string[] = [];
   const { store, matchId, foundItem, claimantName, answers, correctCount } = input;
   const normalizedClaimant = claimantName.trim().toLowerCase() || "anonymous";
@@ -35,7 +35,7 @@ export function runFraudGuard(input: FraudCheckInput): string[] {
   if (totalFailedOnItem >= 2) {
     const flag = `Repeated failed verification (${totalFailedOnItem} failed attempts on item ${foundItem.id})`;
     flags.push(flag);
-    logAgent("FraudGuard", `FLAG: ${flag} by "${claimantName}".`);
+    await logAgent("FraudGuard", `FLAG: ${flag} by "${claimantName}".`);
   }
 
   // 2. More than 3 claims in the last hour
@@ -51,7 +51,7 @@ export function runFraudGuard(input: FraudCheckInput): string[] {
   if (recentClaimsCount > 3) {
     const flag = `High-frequency claiming (${recentClaimsCount} claim attempts within 1 hour by "${claimantName}")`;
     flags.push(flag);
-    logAgent("FraudGuard", `FLAG: ${flag}.`);
+    await logAgent("FraudGuard", `FLAG: ${flag}.`);
   }
 
   // 3. Answers match ONLY the public description (and failed private check)
@@ -77,13 +77,13 @@ export function runFraudGuard(input: FraudCheckInput): string[] {
       if (publicHits >= 2 && publicRatio >= 0.45 && correctCount === 0) {
         const flag = `Answers echo public listing details without matching private clues`;
         flags.push(flag);
-        logAgent("FraudGuard", `FLAG: ${flag} on ${foundItem.id}.`);
+        await logAgent("FraudGuard", `FLAG: ${flag} on ${foundItem.id}.`);
       }
     }
   }
 
   if (flags.length === 0) {
-    logAgent("FraudGuard", `Clean check for "${claimantName}" on ${foundItem.id} (0 fraud flags).`);
+    await logAgent("FraudGuard", `Clean check for "${claimantName}" on ${foundItem.id} (0 fraud flags).`);
   }
 
   return flags;

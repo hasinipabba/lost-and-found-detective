@@ -129,7 +129,7 @@ export async function runMatcherWithJev(
   lostItem: Item,
   openFoundItems: Item[]
 ): Promise<{ matches: Match[]; jevDecision: JevDecision }> {
-  logAgent(
+  await logAgent(
     "Matcher",
     `Scoring ${openFoundItems.length} open found items against ${lostItem.id} ("${lostItem.title}", zone: ${lostItem.zone}).`
   );
@@ -145,16 +145,16 @@ export async function runMatcherWithJev(
     .slice(0, 3);
 
   if (scored.length === 0) {
-    logAgent("Matcher", `No category-matching open found items detected for ${lostItem.id}. Skipping Jev call.`);
+    await logAgent("Matcher", `No category-matching open found items detected for ${lostItem.id}. Skipping Jev call.`);
     const skipped = await decideBestMatchWithJev(lostItem, []);
-    updateStore((s) => {
+    await updateStore((s) => {
       s.jev_decisions = s.jev_decisions ?? {};
       s.jev_decisions[lostItem.id] = skipped;
     });
     return { matches: [], jevDecision: skipped };
   }
 
-  logAgent(
+  await logAgent(
     "Matcher",
     `Shortlisted ${scored.length} candidate(s) for ${lostItem.id}: ${scored
       .map((s) => `${s.found.id} (${s.breakdown.total}%)`)
@@ -173,23 +173,23 @@ export async function runMatcherWithJev(
     ),
   ]);
 
-  updateStore((s) => {
+  await updateStore((s) => {
     s.jev_decisions = s.jev_decisions ?? {};
     s.jev_decisions[lostItem.id] = jevDecision;
   });
 
   if (jevDecision.status === "possible_match") {
-    logAgent(
+    await logAgent(
       "Matcher",
       `Jev decision for ${lostItem.id}: Possible match -> ${jevDecision.suggested_found_id} (confidence ${Math.round((jevDecision.confidence ?? 0) * 100)}%).`
     );
   } else if (jevDecision.status === "no_clear_match") {
-    logAgent(
+    await logAgent(
       "Matcher",
       `Jev decision for ${lostItem.id}: No clear match across ${scored.length} shortlisted candidates.`
     );
   } else {
-    logAgent(
+    await logAgent(
       "Matcher",
       `Jev match suggestion unavailable for ${lostItem.id}; keeping shortlisted matches and found-item search active.`
     );
@@ -223,7 +223,7 @@ export async function runMatcherWithJev(
     return b.score - a.score;
   });
 
-  logAgent(
+  await logAgent(
     "Matcher",
     `Created ${matches.length} candidate match card(s) for ${lostItem.id}; top score ${matches[0].score}%.`
   );

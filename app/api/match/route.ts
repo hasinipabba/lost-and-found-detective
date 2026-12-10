@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     const user = readSessionCookie(request);
     if (!user) return NextResponse.json({ error: "Sign in to check your reports for matches." }, { status: 401 });
     const body = (await request.json().catch(() => ({}))) as { lost_id?: string };
-    const store = readStore();
+    const store = await readStore();
     const openFound = store.items.filter((i) => i.type === "found" && i.status === "open");
 
     const ownLost = store.items.filter((item) => item.type === "lost" && item.owner_id === user.id);
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (newMatches.length > 0) {
-      updateStore((s) => {
+      await updateStore((s) => {
         for (const m of newMatches) {
           const idx = s.matches.findIndex(
             (ex) => ex.lost_id === m.lost_id && ex.found_id === m.found_id
@@ -58,10 +58,10 @@ export async function POST(request: NextRequest) {
         }
       });
     } else if (!body.lost_id) {
-      logAgent("Matcher", "Case board scan complete; all open lost items already evaluated.");
+      await logAgent("Matcher", "Case board scan complete; all open lost items already evaluated.");
     }
 
-    const updated = readStore();
+    const updated = await readStore();
     return NextResponse.json({
       created_count: newMatches.length,
       jev_decisions: Object.fromEntries(Object.entries(updated.jev_decisions ?? {}).filter(([id]) => ownIds.has(id))),

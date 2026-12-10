@@ -58,7 +58,7 @@ function fallbackQuestionForDetail(
  * without revealing answers or relying on public_description.
  */
 export async function generateVerificationQuestions(foundItem: Item): Promise<string[]> {
-  logAgent(
+  await logAgent(
     "Verifier",
     `Task A: Drafting 3 ownership challenge questions for ${foundItem.id} using ${foundItem.private_details.length} private clues.`
   );
@@ -179,7 +179,7 @@ export async function judgeVerificationAnswers(
   questions: string[],
   answers: string[]
 ): Promise<VerificationJudgement> {
-  logAgent(
+  await logAgent(
     "Verifier",
     `Task B: Evaluating ${answers.length} claimant answers against private evidence for ${foundItem.id}.`
   );

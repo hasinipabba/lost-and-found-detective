@@ -69,7 +69,7 @@ test("scorePair awards full time (15) within 24h after loss and decays afterward
   assert.ok(after60h.timeScore > 0 && after60h.timeScore < 15);
 });
 
-test("runFraudGuard flags repeated failed verification, >3 claims/hr, and public echo", () => {
+test("runFraudGuard flags repeated failed verification, >3 claims/hr, and public echo", async () => {
   const foundItem = makeItem({ id: "F-07", type: "found" });
   const store = {
     items: [foundItem],
@@ -109,7 +109,7 @@ test("runFraudGuard flags repeated failed verification, >3 claims/hr, and public
     logs: [],
   };
 
-  const flags = runFraudGuard({
+  const flags = await runFraudGuard({
     store,
     matchId: "M-1",
     foundItem,
@@ -177,13 +177,13 @@ const {
 test("demo stores remain isolated across concurrent requests", async () => {
   await Promise.all([
     withDemoStore(async () => {
-      updateStore((store) => { store.items = []; });
+      await updateStore((store) => { store.items = []; });
       await Promise.resolve();
-      assert.equal(readStore().items.length, 0);
+      assert.equal((await readStore()).items.length, 0);
     }),
     withDemoStore(async () => {
       await Promise.resolve();
-      assert.ok(readStore().items.length > 0);
+      assert.ok((await readStore()).items.length > 0);
     }),
   ]);
 });
@@ -230,4 +230,51 @@ test("local account auth creates, authenticates, rejects duplicates, and validat
       assert.equal(valid.user.id, created.user.id);
     }
   });
+});
+
+test("Supabase storage seeds once and retries concurrent writes without losing updates", async (t) => {
+  const originalEnv = {
+    LFD_STORE_BACKEND: process.env.LFD_STORE_BACKEND,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+  };
+  Object.assign(process.env, {
+    LFD_STORE_BACKEND: "supabase",
+    NEXT_PUBLIC_SUPABASE_URL: "https://storage.example.invalid",
+    SUPABASE_SECRET_KEY: "test-key",
+  });
+  t.after(() => {
+    for (const [name, value] of Object.entries(originalEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  let row;
+  let conflicts = 0;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url.pathname, "/rest/v1/lfd_store");
+    if (options.method === "POST") {
+      row ??= JSON.parse(options.body);
+      return new Response(null, { status: 201 });
+    }
+    if (options.method === "PATCH") {
+      if (url.searchParams.get("revision") !== "eq." + row.revision) {
+        conflicts++;
+        return Response.json([]);
+      }
+      row = { ...row, ...JSON.parse(options.body) };
+      return Response.json([{ revision: row.revision }]);
+    }
+    return Response.json(row ? [row] : []);
+  });
+
+  const initial = await readStore();
+  assert.ok(initial.items.length > 0);
+  await Promise.all(["report-a", "report-b"].map((id) => updateStore((store) => {
+    store.items.push(makeItem({ id }));
+  })));
+  const saved = await readStore();
+  assert.deepEqual(saved.items.slice(-2).map((item) => item.id).sort(), ["report-a", "report-b"]);
+  assert.ok(conflicts > 0);
 });

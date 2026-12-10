@@ -118,17 +118,17 @@ export async function POST(request: NextRequest) {
       owner_id: owner.id,
     };
 
-    updateStore((store) => {
+    await updateStore((store) => {
       store.items.unshift(newItem);
     });
 
-    logAgent(
+    await logAgent(
       "System",
       `Filed ${type.toUpperCase()} case ${newItem.id} ("${newItem.title}") at ${newItem.zone}.`
     );
 
     // 2. Run Matcher Agent + TypeSafe Jev Decision automatically
-    const store = readStore();
+    const store = await readStore();
     let createdMatches: Match[] = [];
     let jevDecision: JevDecision | null = null;
 
@@ -147,7 +147,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (createdMatches.length > 0) {
-      updateStore((s) => {
+      await updateStore((s) => {
         for (const m of createdMatches) {
           const exists = s.matches.some(
             (existing) => existing.lost_id === m.lost_id && existing.found_id === m.found_id
