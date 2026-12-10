@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [demoSessionAvailable, setDemoSessionAvailable] = useState(false);
   const [loadingSession, setLoadingSession] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,9 +28,10 @@ export default function LoginPage() {
     let active = true;
     fetch("/api/auth", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d: { user?: SessionUser | null }) => {
+      .then((d: { user?: SessionUser | null; demoSessionAvailable?: boolean }) => {
         if (!active) return;
         setUser(d.user ?? null);
+        setDemoSessionAvailable(Boolean(d.demoSessionAvailable));
       })
       .catch(() => {})
       .finally(() => {
@@ -237,13 +239,31 @@ export default function LoginPage() {
               <div className="border-2 border-[var(--ink)] bg-[var(--danger)] p-4 space-y-3 text-white">
                 <div className="font-mono-label">{error}</div>
                 {networkBlocked && (
-                  <button
-                    type="button"
-                    onClick={() => void submitAuth("local_demo")}
-                    className="border-2 border-white bg-[var(--paper)] px-3 py-1.5 font-mono-label font-semibold text-[var(--ink)]"
-                  >
-                    CONTINUE WITH LOCAL SESSION INSTEAD →
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    {mode !== "signup" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode("signup");
+                          setError(null);
+                          setNetworkBlocked(false);
+                          setSuccessMsg(null);
+                        }}
+                        className="border-2 border-white bg-[var(--accent)] px-3 py-1.5 font-mono-label font-semibold text-[var(--ink)]"
+                      >
+                        CREATE LOCAL ACCOUNT INSTEAD →
+                      </button>
+                    )}
+                    {demoSessionAvailable && (
+                      <button
+                        type="button"
+                        onClick={() => void submitAuth("local_demo")}
+                        className="border-2 border-white bg-[var(--paper)] px-3 py-1.5 font-mono-label font-semibold text-[var(--ink)]"
+                      >
+                        CONTINUE WITH LOCAL SESSION INSTEAD →
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             )}

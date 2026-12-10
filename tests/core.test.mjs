@@ -168,6 +168,11 @@ test("runVisionAgent fallback scrubs PII and isolates private clues from public_
 
 const { withDemoStore, readStore, updateStore } = require("../.test-dist/lib/storage.js");
 const { judgeVerificationAnswers } = require("../.test-dist/lib/agents/verifier.js");
+const {
+  withIsolatedLocalAuth,
+  createLocalAccount,
+  authenticateLocalAccount,
+} = require("../.test-dist/lib/localAuth.js");
 
 test("demo stores remain isolated across concurrent requests", async () => {
   await Promise.all([
@@ -191,5 +196,38 @@ test("ownership grading binds clues to questions and counts repeated words once"
     const wrongOrder = [item.private_details[2], item.private_details[0], item.private_details[1]];
     assert.equal((await judgeVerificationAnswers(item, questions, wrongOrder)).passed, false);
     assert.equal((await judgeVerificationAnswers(item, questions, ["silver silver silver", "note note note", "card card card"])).passed, false);
+  });
+});
+
+test("local account auth creates, authenticates, rejects duplicates, and validates passwords", () => {
+  withIsolatedLocalAuth(() => {
+    const created = createLocalAccount("  Student@Campus.EDU ", "secret123");
+    assert.equal(created.ok, true);
+    if (created.ok) {
+      assert.equal(created.user.email, "student@campus.edu");
+      assert.equal(created.user.provider, "local_fallback");
+      assert.ok(created.user.id.startsWith("local-"));
+    }
+
+    const dup = createLocalAccount("student@campus.edu", "another123");
+    assert.equal(dup.ok, false);
+    if (!dup.ok) assert.equal(dup.status, 409);
+
+    const wrongPass = authenticateLocalAccount("student@campus.edu", "wrongpass");
+    assert.equal(wrongPass.ok, false);
+    if (!wrongPass.ok) assert.equal(wrongPass.status, 401);
+
+    const missing = authenticateLocalAccount("nobody@campus.edu", "secret123");
+    assert.equal(missing.ok, false);
+    if (!missing.ok) {
+      assert.equal(missing.status, 401);
+      assert.equal(missing.notFound, true);
+    }
+
+    const valid = authenticateLocalAccount("STUDENT@campus.edu", "secret123");
+    assert.equal(valid.ok, true);
+    if (valid.ok && created.ok) {
+      assert.equal(valid.user.id, created.user.id);
+    }
   });
 });
