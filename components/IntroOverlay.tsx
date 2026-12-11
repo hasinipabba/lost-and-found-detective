@@ -126,7 +126,7 @@ export function IntroOverlay({ onCurtainLift }: IntroOverlayProps) {
 
       {/* Layer 1: Solid --ink deep green screen */}
       <motion.div
-        className="absolute inset-0 bg-[var(--ink)] text-[var(--paper)] flex flex-col justify-between p-6"
+        className="absolute inset-0 bg-[var(--ink)] text-[var(--paper)] flex flex-col justify-end p-6"
         initial={{ y: "0%" }}
         animate={{ y: isLifting ? "-100%" : "0%" }}
         transition={{
@@ -134,8 +134,8 @@ export function IntroOverlay({ onCurtainLift }: IntroOverlayProps) {
           ease: [0.76, 0, 0.24, 1],
         }}
       >
-        {/* Top-left animated DETECTIVE wordmark at 24px from edges */}
-        <div className="w-fit">
+        {/* Center the wordmark independently of the footer. */}
+        <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <AnimatedDetectiveLogo visible={true} size="intro" />
         </div>
 
