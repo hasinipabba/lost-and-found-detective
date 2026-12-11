@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { AnimatedDetectiveLogo } from "./AnimatedDetectiveLogo";
 
@@ -48,6 +48,18 @@ export function IntroOverlay({ onCurtainLift }: IntroOverlayProps) {
     return () => cancelAnimationFrame(id);
   }, [prefersReduced, onCurtainLift]);
 
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const isOpen = phase === "hold" || phase === "curtain";
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    dialog.querySelector("button")?.focus({ preventScroll: true });
+    return () => dialog.close();
+  }, [isOpen]);
+
   // Lock body scroll while intro plays
   useEffect(() => {
     if (phase === "hold" || phase === "curtain") {
@@ -78,19 +90,6 @@ export function IntroOverlay({ onCurtainLift }: IntroOverlayProps) {
     return () => clearTimeout(endTimer);
   }, [phase]);
 
-  // Esc key jumps straight to curtain
-  useEffect(() => {
-    if (phase !== "hold") return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setPhase("curtain");
-        onCurtainLift?.();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [phase, onCurtainLift]);
-
   if (phase === "checking" || phase === "done") return null;
 
   const isLifting = phase === "curtain";
@@ -103,10 +102,14 @@ export function IntroOverlay({ onCurtainLift }: IntroOverlayProps) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 cursor-pointer select-none"
+    <dialog
+      ref={dialogRef}
+      className="fixed inset-0 m-0 h-full w-full max-h-none max-w-none overflow-hidden bg-transparent p-0 cursor-pointer select-none"
       onClick={skipToCurtain}
-      role="dialog"
+      onCancel={(event) => {
+        event.preventDefault();
+        skipToCurtain();
+      }}
       aria-label="Detective intro screen"
     >
       {/* Layer 2: Yellow accent panel stacked beneath ink screen, lifts 120ms later */}
@@ -131,7 +134,7 @@ export function IntroOverlay({ onCurtainLift }: IntroOverlayProps) {
           ease: [0.76, 0, 0.24, 1],
         }}
       >
-        {/* Top-left crosshair + animated DETECTIVE wordmark at 24px from edges */}
+        {/* Top-left animated DETECTIVE wordmark at 24px from edges */}
         <div className="w-fit">
           <AnimatedDetectiveLogo visible={true} size="intro" />
         </div>
@@ -164,6 +167,6 @@ export function IntroOverlay({ onCurtainLift }: IntroOverlayProps) {
           </button>
         </div>
       </motion.div>
-    </div>
+    </dialog>
   );
 }

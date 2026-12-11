@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [magicLinkAvailable, setMagicLinkAvailable] = useState(false);
   const [demoSessionAvailable, setDemoSessionAvailable] = useState(false);
   const [loadingSession, setLoadingSession] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -28,10 +29,15 @@ export default function LoginPage() {
     let active = true;
     fetch("/api/auth", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d: { user?: SessionUser | null; demoSessionAvailable?: boolean }) => {
+      .then((d: { user?: SessionUser | null; demoSessionAvailable?: boolean; magicLinkAvailable?: boolean }) => {
         if (!active) return;
         setUser(d.user ?? null);
         setDemoSessionAvailable(Boolean(d.demoSessionAvailable));
+        setMagicLinkAvailable(Boolean(d.magicLinkAvailable));
+        if (new URLSearchParams(window.location.search).get("auth") === "link-failed") {
+          setError("This sign-in link expired or was opened in a different browser. Request a new link.");
+          window.history.replaceState(window.history.state, "", window.location.pathname);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -170,17 +176,18 @@ export default function LoginPage() {
         /* Sign In / Create Account / Magic Link Card */
         <section className="border-2 border-[var(--ink)] bg-[var(--paper)] hard-shadow">
           {/* Mode Tabs */}
-          <div className="grid grid-cols-3 border-b-2 border-[var(--ink)]">
+          <div className={"grid border-b-2 border-[var(--ink)] " + (magicLinkAvailable ? "grid-cols-3" : "grid-cols-2")}>
             {(
               [
                 { id: "signin", label: "SIGN IN" },
                 { id: "signup", label: "CREATE ACCOUNT" },
                 { id: "magic", label: "MAGIC LINK" },
               ] as const
-            ).map((tab) => (
+            ).filter((tab) => tab.id !== "magic" || magicLinkAvailable).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={mode === tab.id}
                 onClick={() => {
                   setMode(tab.id);
                   setError(null);
@@ -206,6 +213,7 @@ export default function LoginPage() {
               <input
                 id="auth-email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -225,6 +233,7 @@ export default function LoginPage() {
                 <input
                   id="auth-password"
                   type="password"
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
                   required
                   minLength={6}
                   value={password}
@@ -237,7 +246,7 @@ export default function LoginPage() {
 
             {error && (
               <div className="border-2 border-[var(--ink)] bg-[var(--danger)] p-4 space-y-3 text-white">
-                <div className="font-mono-label">{error}</div>
+                <div role="alert" className="font-mono-label">{error}</div>
                 {networkBlocked && (
                   <div className="flex flex-wrap gap-2">
                     {mode !== "signup" && (
@@ -269,7 +278,7 @@ export default function LoginPage() {
             )}
 
             {successMsg && (
-              <div className="border-2 border-[var(--ink)] bg-[var(--green)] px-4 py-3 font-mono-label font-semibold text-[var(--ink)]">
+              <div role="status" className="border-2 border-[var(--ink)] bg-[var(--green)] px-4 py-3 font-mono-label font-semibold text-[var(--ink)]">
                 {successMsg}
               </div>
             )}

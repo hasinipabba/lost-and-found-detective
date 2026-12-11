@@ -5,9 +5,10 @@
     "moduleResolution": "node",
     "outDir": ".test-dist",
     "rootDir": ".",
+    "paths": { "@/*": ["./*"] },
     "esModuleInterop": true,
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["lib/**/*.ts"]
+  "include": ["lib/**/*.ts", "app/api/**/*.ts"]
 }

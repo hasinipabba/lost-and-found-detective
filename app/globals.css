@@ -116,19 +116,6 @@ body {
   animation-play-state: paused;
 }
 
-@keyframes intro-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.intro-crosshair-spin {
-  animation: intro-spin 6s linear infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hard-press,
   .hard-press:hover,
@@ -140,9 +127,6 @@ body {
     animation: none;
   }
   .ticker-track {
-    animation: none;
-  }
-  .intro-crosshair-spin {
     animation: none;
   }
 }

@@ -466,14 +466,14 @@ export function Step7PhotoSummary({
       onBack={onBack}
     >
       <div className="space-y-5">
-        <label className="block cursor-pointer border-2 border-dashed border-[var(--ink)] bg-[var(--paper)] p-6 text-center hover:bg-[var(--accent)]/20 transition-colors">
+        <label className="block cursor-pointer border-2 border-dashed border-[var(--ink)] bg-[var(--paper)] p-6 text-center hover:bg-[var(--accent)]/20 transition-colors focus-within:outline focus-within:outline-2">
           <div className="font-display text-3xl text-[var(--ink)]">
             {draft.photoData ? "PHOTO ATTACHED · TAP TO REPLACE" : "DROP OR SELECT A PHOTO"}
           </div>
           <div className="mt-1 font-mono-label text-[var(--ink)]/70">
             ANALYZED BY VISION AGENT · PERSONAL DETAILS REDACTED
           </div>
-          <input type="file" accept="image/*" onChange={onUploadFile} className="hidden" />
+          <input type="file" accept="image/*" onChange={onUploadFile} className="sr-only" />
         </label>
 
         {draft.photoData && (
@@ -532,7 +532,7 @@ export function Step7PhotoSummary({
         </div>
 
         {error && (
-          <div className="border-2 border-[var(--ink)] bg-[var(--danger)] px-4 py-3 font-mono-label text-white">
+          <div role="alert" className="border-2 border-[var(--ink)] bg-[var(--danger)] px-4 py-3 font-mono-label text-white">
             {error}
           </div>
         )}

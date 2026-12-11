@@ -116,6 +116,7 @@ export default function MyReportsPage() {
                   <div className="font-mono-label text-[var(--ink)]/75">
                     {formatPublicPlace(item.zone)} · {formatShortTime(item.timestamp)}
                   </div>
+                  {item.matching_status === "unavailable" && <p className="text-sm">Report saved. Match suggestions are temporarily unavailable.</p>}
                   {matches.filter((match) => match.lost_id === item.id && match.status !== "rejected").map((match) => (
                     <Link key={match.id} href={"/verify/" + encodeURIComponent(match.id)} className="block underline">
                       {match.status === "verified" ? "View pickup pass" : "Review possible match " + match.found_id}

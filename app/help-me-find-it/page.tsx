@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useState } from "react";
+import React, { Suspense, useCallback, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { prependLocalId } from "@/lib/clientCache";
 import { ItemType } from "@/lib/types";
@@ -23,6 +23,7 @@ function QuizContent() {
   const initialType: ItemType = requestedType === "found" ? "found" : "lost";
 
   const [step, setStep] = useState(requestedType === "lost" || requestedType === "found" ? 2 : 1);
+  const submissionKey = useRef<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -122,22 +123,15 @@ function QuizContent() {
         .filter(Boolean)
         .join(" ");
 
-      const secretCluesCombined = [
-        draft.selectedClueTags.length > 0
-          ? `Distinguishing features: ${draft.selectedClueTags.join(", ")}.`
-          : "",
-        draft.secretCluesText.trim(),
-      ]
+      const privateDetails = draft.secretCluesText.split(/[.;,\n]+/).map((clue) => clue.trim()).filter(Boolean).slice(0, 10);
+      const composedDescription = [publicSummary, extraPublicParts]
         .filter(Boolean)
         .join(" ");
 
-      const composedDescription = [publicSummary, extraPublicParts, secretCluesCombined]
-        .filter(Boolean)
-        .join(" ");
-
+      submissionKey.current ??= crypto.randomUUID();
       const res = await fetch("/api/report", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": submissionKey.current },
         body: JSON.stringify({
           type: draft.reportType,
           categoryHint: draft.category,
@@ -148,25 +142,20 @@ function QuizContent() {
           zone: draft.zone,
           timestamp: targetTimestamp,
           reporter_name: "Campus Reporter",
-          private_details:
-            draft.secretCluesText.trim().length > 0
-              ? draft.secretCluesText
-                  .split(/[.;,\n]+/)
-                  .map((s) => s.trim())
-                  .filter((s) => s.length > 4)
-                  .slice(0, 5)
-              : undefined,
+          private_details: privateDetails,
         }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not submit report");
+      submissionKey.current = null;
 
       if (data.item?.id) {
         prependLocalId("lfd_my_reports", data.item.id);
       }
 
-      router.push(`/matches?from=${encodeURIComponent(data.item?.id ?? "")}`);
+      const matching = data.matching_status === "unavailable" ? "&matching=unavailable" : "";
+      router.push(`/matches?from=${encodeURIComponent(data.item?.id ?? "")}` + matching);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Submission failed.");
       setSubmitting(false);

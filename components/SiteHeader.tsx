@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
-import { AccountIcon, CrosshairLogo, PulseIcon, SearchIcon } from "./Icons";
+import { AccountIcon, PulseIcon, SearchIcon } from "./Icons";
 
 const NAV_CELLS = [
   { href: "/", label: "HOME" },
@@ -53,12 +53,8 @@ export function SiteHeader({ logCount, onOpenLog }: SiteHeaderProps) {
       <div className="flex items-stretch justify-between border-b-2 border-[var(--ink)]">
         <Link
           href="/"
-          className="group flex items-center gap-3 px-4 sm:px-6 py-3 hover:bg-[var(--accent)]/20 transition-colors shrink-0"
+          className="flex items-center px-4 sm:px-6 py-3 hover:bg-[var(--accent)]/20 transition-colors shrink-0"
         >
-          <CrosshairLogo
-            size={28}
-            className="transition-transform duration-300 group-hover:rotate-90"
-          />
           <span className="font-display text-3xl sm:text-4xl tracking-tight text-[var(--ink)] leading-none">
             DETECTIVE
           </span>

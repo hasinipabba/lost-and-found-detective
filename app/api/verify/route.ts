@@ -57,6 +57,9 @@ export async function POST(request: NextRequest) {
     if (foundItem.status === "claimed" || lostItem.status === "claimed") {
       return NextResponse.json({ error: "This item has already been claimed." }, { status: 409 });
     }
+    if (["ID card", "phone", "earbuds"].includes(foundItem.category)) {
+      return NextResponse.json({ error: "The campus help desk verifies ownership in person for this item. Bring proof of ownership and your match ID." }, { status: 409 });
+    }
     if (foundItem.private_details.length < 3) {
       return NextResponse.json({ error: "There are too few private clues for automatic verification. Contact the campus help desk." }, { status: 409 });
     }

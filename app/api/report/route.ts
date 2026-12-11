@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { redactClueText, redactPrivateClues } from "@/lib/reportPrivacy";
 import { readSessionCookie } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
 import { runMatcherWithJev } from "@/lib/agents/matcher";
@@ -47,7 +48,11 @@ export async function POST(request: NextRequest) {
       }
       chunks.push(value);
     }
-    const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+    let input: unknown;
+    try { input = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+    catch { return NextResponse.json({ error: "Invalid report JSON." }, { status: 400 }); }
+
+    const body = input as {
       type?: ItemType;
       description?: string;
       imageBase64?: string;
@@ -89,65 +94,77 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const id = `${type === "lost" ? "L" : "F"}-${randomUUID()}`;
 
-    // 1. Vision Agent extracts structured metadata + sealed private clues
+    const requestKey = request.headers.get("Idempotency-Key");
+    if (requestKey && !/^[a-z0-9-]{16,80}$/i.test(requestKey)) {
+      return NextResponse.json({ error: "Invalid idempotency key." }, { status: 400 });
+    }
+    const identifier = requestKey
+      ? createHash("sha256").update(JSON.stringify([owner.id, type, requestKey])).digest("hex").slice(0, 32)
+      : randomUUID();
+    const id = (type === "lost" ? "L-" : "F-") + identifier;
+    const existing = requestKey ? (await readStore()).items.find((item) => item.id === id && item.owner_id === owner.id) : undefined;
+    if (existing) return savedReport(existing, 200);
+
+
+    // Vision Agent extracts structured metadata + sealed private clues
     const vision = await runVisionAgent({
-      description: body.description,
+      description: body.description && redactClueText(body.description, body.private_details ?? []),
       imageBase64: body.imageBase64,
       categoryHint: body.categoryHint,
     });
 
+    const privateDetails = body.private_details?.length ? body.private_details : vision.private_details;
     const newItem: Item = {
       id,
       type,
       category: vision.category,
-      title: vision.title,
-      color: vision.color,
-      brand: vision.brand,
-      public_description: vision.public_description,
-      private_details:
-        Array.isArray(body.private_details) && body.private_details.length > 0
-          ? body.private_details
-          : vision.private_details,
+      ...redactPrivateClues(vision, privateDetails),
+      private_details: privateDetails,
       zone,
       timestamp: body.timestamp || new Date().toISOString(),
       image_url: defaultImageForCategory(vision.category),
       status: "open",
       reporter_name: body.reporter_name?.trim() || "Campus Student",
       owner_id: owner.id,
+      matching_status: "pending",
     };
 
-    await updateStore((store) => {
+
+    const persisted = await updateStore((store) => {
+      const saved = store.items.find((item) => item.id === id && item.owner_id === owner.id);
+      if (saved) return saved;
       store.items.unshift(newItem);
+      return null;
     });
+    if (persisted) return savedReport(persisted, 200);
 
-    await logAgent(
-      "System",
-      `Filed ${type.toUpperCase()} case ${newItem.id} ("${newItem.title}") at ${newItem.zone}.`
-    );
 
-    // 2. Run Matcher Agent + TypeSafe Jev Decision automatically
-    const store = await readStore();
     let createdMatches: Match[] = [];
     let jevDecision: JevDecision | null = null;
+    let matchingStatus: NonNullable<Item["matching_status"]> = "complete";
+    try {
+      await logAgent("System", "Filed case " + newItem.id + ".");
+      const store = await readStore();
 
-    if (type === "lost") {
-      const openFound = store.items.filter((i) => i.type === "found" && i.status === "open");
-      const result = await runMatcherWithJev(newItem, openFound);
-      createdMatches = result.matches;
-      jevDecision = result.jevDecision;
-    } else {
-      // Also check newly found item against open lost items
-      const openLost = store.items.filter((i) => i.type === "lost" && i.status === "open");
-      for (const lostItem of openLost) {
-        const result = await runMatcherWithJev(lostItem, [newItem]);
-        createdMatches.push(...result.matches);
+      if (type === "lost") {
+        const openFound = store.items.filter((i) => i.type === "found" && i.status === "open");
+        const result = await runMatcherWithJev(newItem, openFound);
+        createdMatches = result.matches;
+        jevDecision = result.jevDecision;
+      } else {
+        // Also check newly found item against open lost items
+        const openLost = store.items.filter((i) => i.type === "lost" && i.status === "open");
+        for (const lostItem of openLost) {
+          const result = await runMatcherWithJev(lostItem, [newItem]);
+          createdMatches.push(...result.matches);
+        }
       }
-    }
 
-    if (createdMatches.length > 0) {
+
       await updateStore((s) => {
+        const saved = s.items.find((item) => item.id === newItem.id);
+        if (saved) saved.matching_status = "complete";
         for (const m of createdMatches) {
           const exists = s.matches.some(
             (existing) => existing.lost_id === m.lost_id && existing.found_id === m.found_id
@@ -157,44 +174,50 @@ export async function POST(request: NextRequest) {
           }
         }
       });
+    } catch {
+      matchingStatus = "unavailable";
+      await updateStore((store) => {
+        const saved = store.items.find((item) => item.id === newItem.id);
+        if (saved?.matching_status === "pending") saved.matching_status = "unavailable";
+      }).catch(() => {});
+      createdMatches = [];
+      jevDecision = null;
     }
 
-    // Privacy: strip raw private_details and reporter_name from public API response
-    const {
-      private_details: _privateDetails,
-      reporter_name: _reporterName,
-      owner_id: _owner,
-      image_url: _image,
-      ...publicItem
-    } = newItem;
-    void _privateDetails;
-    void _reporterName;
-    void _owner;
-    void _image;
 
-    return NextResponse.json(
-      {
-        item: { ...publicItem, image_url: defaultImageForCategory(newItem.category) },
-        vision: {
-          category: vision.category,
-          title: vision.title,
-          color: vision.color,
-          brand: vision.brand,
-          public_description: vision.public_description,
-          contains_personal_info: vision.contains_personal_info,
-          confidence: vision.confidence,
-          private_clue_count: newItem.private_details.length,
-          used_fallback: Boolean(vision.used_fallback),
-        },
-        matches: type === "lost" ? createdMatches : [],
-        jev_decision: jevDecision,
-      },
-      { status: 201 }
-    );
+    return savedReport(newItem, 201, { vision, createdMatches, jevDecision, matchingStatus });
   } catch {
-    return NextResponse.json(
-      { error: "Failed to process report." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Failed to process report." }, { status: 500 });
   }
+}
+
+function savedReport(item: Item, status: number, match?: {
+  vision: Awaited<ReturnType<typeof runVisionAgent>>;
+  createdMatches: Match[];
+  jevDecision: JevDecision | null;
+  matchingStatus: NonNullable<Item["matching_status"]>;
+}) {
+  const { private_details, reporter_name, owner_id, ...publicItem } = item;
+  void reporter_name;
+  void owner_id;
+  return NextResponse.json(
+    {
+      item: publicItem,
+      vision: {
+        category: item.category,
+        title: item.title,
+        color: item.color,
+        brand: item.brand,
+        public_description: item.public_description,
+        contains_personal_info: match?.vision.contains_personal_info,
+        confidence: match?.vision.confidence ?? 0,
+        private_clue_count: private_details.length,
+        used_fallback: Boolean(match?.vision.used_fallback),
+      },
+      matches: item.type === "lost" ? match?.createdMatches ?? [] : [],
+      jev_decision: match?.jevDecision ?? null,
+      matching_status: match?.matchingStatus ?? item.matching_status ?? "complete",
+    },
+    { status }
+  );
 }

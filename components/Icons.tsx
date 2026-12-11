@@ -4,39 +4,6 @@ interface IconProps {
   className?: string;
 }
 
-/**
- * 28px crosshair brand mark: ink/paper lines with --accent center dot.
- */
-export function CrosshairLogo({
-  size = 28,
-  lineColor = "var(--ink)",
-  dotColor = "var(--accent)",
-  className = "",
-}: {
-  size?: number;
-  lineColor?: string;
-  dotColor?: string;
-  className?: string;
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 28 28"
-      fill="none"
-      className={className}
-      aria-hidden="true"
-    >
-      <circle cx="14" cy="14" r="9.5" stroke={lineColor} strokeWidth="2" />
-      <line x1="14" y1="1" x2="14" y2="7" stroke={lineColor} strokeWidth="2" />
-      <line x1="14" y1="21" x2="14" y2="27" stroke={lineColor} strokeWidth="2" />
-      <line x1="1" y1="14" x2="7" y2="14" stroke={lineColor} strokeWidth="2" />
-      <line x1="21" y1="14" x2="27" y2="14" stroke={lineColor} strokeWidth="2" />
-      <circle cx="14" cy="14" r="3" fill={dotColor} />
-    </svg>
-  );
-}
-
 export function SearchIcon({ className = "w-4 h-4" }: IconProps) {
   return (
     <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">

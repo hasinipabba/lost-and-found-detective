@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useState, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRightIcon, CheckIcon } from "@/components/Icons";
@@ -38,7 +38,9 @@ function DirectReportContent() {
   const [timestamp, setTimestamp] = useState(defaultLocalDateTime);
   const [reporterName, setReporterName] = useState("");
   const [imageBase64, setImageBase64] = useState("");
+  const submissionKey = useRef<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [savedNotice, setSavedNotice] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [vision, setVision] = useState<VisionResult | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -63,13 +65,15 @@ function DirectReportContent() {
 
     setSubmitting(true);
     setError(null);
+    setSavedNotice("");
     setVision(null);
     setMatches([]);
 
     try {
+      submissionKey.current ??= crypto.randomUUID();
       const res = await fetch("/api/report", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": submissionKey.current },
         body: JSON.stringify({
           type,
           description,
@@ -82,7 +86,9 @@ function DirectReportContent() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Report submission failed");
+      submissionKey.current = null;
 
+      if (data.matching_status === "unavailable") setSavedNotice("Report saved. Match suggestions are temporarily unavailable.");
       setVision(data.vision);
       setMatches(data.matches ?? []);
       setCreatedId(data.item?.id ?? null);
@@ -230,6 +236,7 @@ function DirectReportContent() {
             </div>
           </div>
 
+          <p role="status">{savedNotice}</p>
           {error && (
             <div className="border-2 border-[var(--ink)] bg-[var(--danger)] px-4 py-2.5 font-mono-label text-white">
               {error}

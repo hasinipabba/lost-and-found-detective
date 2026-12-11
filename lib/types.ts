@@ -39,6 +39,7 @@ export interface Item {
   status: ItemStatus;
   reporter_name: string;
   owner_id?: string;
+  matching_status?: "pending" | "complete" | "unavailable";
 }
 
 export type MatchStatus = "suggested" | "verifying" | "verified" | "rejected";

@@ -1,3 +1,5 @@
+import { createHash, randomBytes } from "node:crypto";
+import { authOrigin, callAuthEndpoint, getServerApiKey, getSupabaseUrl, MAGIC_VERIFIER_COOKIE } from "@/lib/supabaseAuth";
 import {
   authenticateLocalAccount,
   createLocalAccount,
@@ -5,61 +7,6 @@ import {
 } from "@/lib/localAuth";
 import { attachSessionCookie, readSessionCookie, SESSION_COOKIE, type AuthUser } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
-
-interface AuthEndpointPayload {
-  user?: { id: string; email?: string };
-  id?: string;
-  email?: string;
-  access_token?: string;
-  msg?: string;
-  error_description?: string;
-  message?: string;
-}
-
-type SupabaseCallResult =
-  | { reachable: true; ok: boolean; status: number; payload: AuthEndpointPayload; errorText?: string }
-  | { reachable: false; detail: string };
-
-function getSupabaseUrl(): string {
-  return process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "") || "";
-}
-
-function getServerApiKey(): string {
-  return (
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
-    process.env.SUPABASE_SECRET_KEY?.trim() ||
-    ""
-  );
-}
-
-async function callAuthEndpoint(
-  supabaseUrl: string,
-  endpointPath: string,
-  apiKey: string,
-  body: Record<string, unknown>,
-  fallbackError: string
-): Promise<SupabaseCallResult> {
-  try {
-    const res = await fetch(`${supabaseUrl}${endpointPath}`, {
-      method: "POST",
-      headers: {
-        apikey: apiKey,
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(5000),
-      body: JSON.stringify(body),
-    });
-    const payload = (await res.json().catch(() => ({}))) as AuthEndpointPayload;
-    const errorText =
-      payload.error_description || payload.msg || payload.message || fallbackError;
-    return { reachable: true, ok: res.ok, status: res.status, payload, errorText };
-  } catch (error) {
-    return {
-      reachable: false,
-      detail: error instanceof Error ? error.message : "Network error",
-    };
-  }
-}
 
 /**
  * GET /api/auth
@@ -69,6 +16,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     configured: true,
     supabaseConfigured: Boolean(getSupabaseUrl() && getServerApiKey()),
+    magicLinkAvailable: Boolean(getSupabaseUrl() && getServerApiKey() && authOrigin()),
     demoSessionAvailable: process.env.NODE_ENV !== "production",
     user: readSessionCookie(request),
   });
@@ -115,7 +63,8 @@ export async function POST(request: NextRequest) {
     const supabaseConfigured = Boolean(supabaseUrl && apiKey);
 
     if (mode === "magic") {
-      if (!supabaseConfigured) {
+      const origin = authOrigin();
+      if (!supabaseConfigured || !origin) {
         return NextResponse.json(
           {
             network_unreachable: true,
@@ -124,11 +73,14 @@ export async function POST(request: NextRequest) {
           { status: 503 }
         );
       }
+      const verifier = randomBytes(32).toString("base64url");
+      const challenge = createHash("sha256").update(verifier).digest("base64url");
+      const redirect = new URL("/api/auth/callback", origin);
       const res = await callAuthEndpoint(
         supabaseUrl,
-        "/auth/v1/otp",
+        "/auth/v1/otp?redirect_to=" + encodeURIComponent(redirect.href),
         apiKey,
-        { email, create_user: true },
+        { email, create_user: true, code_challenge: challenge, code_challenge_method: "s256" },
         "Could not send magic link."
       );
       if (!res.reachable) {
@@ -143,10 +95,9 @@ export async function POST(request: NextRequest) {
       if (!res.ok) {
         return NextResponse.json({ error: res.errorText }, { status: res.status });
       }
-      return NextResponse.json({
-        user: null,
-        message: "Magic sign-in link sent. Check your inbox.",
-      });
+      const response = NextResponse.json({ user: null, message: "Open the sign-in link in this browser to finish signing in." });
+      response.cookies.set(MAGIC_VERIFIER_COOKIE, verifier, { httpOnly: true, secure: origin.protocol === "https:", sameSite: "lax", path: "/api/auth/callback", maxAge: 600 });
+      return response;
     }
 
     if (password.length < 6 || password.length > 256) {

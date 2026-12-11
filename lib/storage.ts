@@ -70,6 +70,18 @@ function readLocalStore(): StoreData {
   return JSON.parse(fs.readFileSync(STORE_PATH, "utf-8")) as StoreData;
 }
 
+export async function readAgentLogs(): Promise<AgentLog[]> {
+  const isolated = isolatedStore.getStore();
+  if (isolated) return structuredClone(isolated.data.logs);
+  const storage = remoteStorage();
+  if (!storage) return readLocalStore().logs;
+  const endpoint = new URL("lfd_agent_logs", storage.endpoint);
+  endpoint.search = "select=id,timestamp,agent,message&order=timestamp.desc&limit=250";
+  const response = await fetch(endpoint, { headers: storage.headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error("Agent activity could not be loaded.");
+  return await response.json() as AgentLog[];
+}
+
 export async function readStore(): Promise<StoreData> {
   const isolated = isolatedStore.getStore();
   if (isolated) return structuredClone(isolated.data);
@@ -126,6 +138,25 @@ export async function logAgent(agent: AgentName, message: string): Promise<Agent
     agent,
     message,
   };
+  if (!isolatedStore.getStore()) {
+    try {
+      const storage = remoteStorage();
+      if (storage) {
+        const response = await fetch(new URL("lfd_agent_logs", storage.endpoint), {
+          method: "POST",
+          headers: { ...storage.headers, Prefer: "return=minimal" },
+          body: JSON.stringify(entry),
+          signal: AbortSignal.timeout(2500),
+        });
+        if (!response.ok) console.error("Agent log write failed", response.status);
+        return entry;
+      }
+    } catch {
+      console.error("Agent log write failed");
+      return entry;
+    }
+  }
+
   await updateStore((store) => {
     store.logs.unshift(entry); // newest first for live activity drawer
     if (store.logs.length > 250) {

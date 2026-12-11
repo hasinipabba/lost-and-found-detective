@@ -34,3 +34,12 @@ An AI-powered campus Lost & Found investigation board built with **Next.js (App 
 
 ---
 
+## Help desk pickup
+
+Set LFD_STAFF_USER_IDS to the designated staff members’ Supabase user IDs. Staff can sign in and open /pickup to record a handover using the match ID and code. Passes expire after 48 hours. The JSON store supports a single server process.
+
+## Vercel storage
+
+Apply the SQL migration in supabase/migrations before deploying. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in the Vercel Production environment. Keep the storage key server-only. The first request initializes the database with synthetic seed data. Existing local reports are kept in the local file and require a separate migration if they should be copied to production. For local database testing, set LFD_STORE_BACKEND=supabase.
+
+Apply `supabase/migrations/20261212_agent_logs.sql` before deploying the separate activity log. It copies legacy activity into the log table and keeps report writes separate from new activity. To enable magic links, set `LFD_AUTH_ORIGIN` to the app origin and allow that origin’s `/api/auth/callback` URL in Supabase Auth. Open the email link in the browser that requested it.

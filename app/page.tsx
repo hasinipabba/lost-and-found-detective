@@ -13,7 +13,6 @@ import {
 import { LiveBoard } from "@/components/LiveBoard";
 import { StatsGrid } from "@/components/StatsGrid";
 import { TickerBand } from "@/components/TickerBand";
-import { readCachedJson, writeCachedJson } from "@/lib/clientCache";
 import { Item, Match } from "@/lib/types";
 
 type PublicItem = Omit<Item, "private_details">;
@@ -43,7 +42,8 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/items", { cache: "no-store" })
+    try { localStorage.removeItem("lfd_techify_board"); } catch {}
+    fetch("/api/items?public=1", { cache: "no-store" })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<BoardSnapshot>;
@@ -51,17 +51,10 @@ export default function HomePage() {
       .then((json) => {
         if (!active) return;
         setBoard(json);
-        writeCachedJson("lfd_techify_board", json);
         setNotice(null);
       })
       .catch(() => {
         if (!active) return;
-        const cached = readCachedJson<BoardSnapshot>("lfd_techify_board");
-        if (cached) {
-          setBoard(cached);
-          setNotice("SHOWING CACHED BOARD SNAPSHOT WHILE RECONNECTING.");
-          return;
-        }
         setNotice("COULD NOT REACH BOARD API. SHOWING OFFLINE COUNTERS.");
       })
       .finally(() => {

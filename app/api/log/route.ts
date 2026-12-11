@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readStore } from "@/lib/storage";
+import { readAgentLogs } from "@/lib/storage";
 
 /**
  * GET /api/log
@@ -7,13 +7,13 @@ import { readStore } from "@/lib/storage";
  */
 export async function GET() {
   try {
-    const store = await readStore();
-    return NextResponse.json({ logs: store.logs.map(({ id, agent, timestamp }) => ({
+    const logs = await readAgentLogs();
+    return NextResponse.json({ logs: logs.map(({ id, agent, timestamp }) => ({
       id, agent, timestamp, message: agent + " activity",
     })) });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      { error: "Failed to load agent logs", details: String(error) },
+      { error: "Failed to load agent logs" },
       { status: 500 }
     );
   }

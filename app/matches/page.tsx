@@ -247,6 +247,9 @@ function MatchesContent() {
         )}
       </div>
 
+      {searchParams.get("matching") === "unavailable" && (
+        <p role="status">Your report was saved. Match suggestions are temporarily unavailable.</p>
+      )}
       {notice && (
         <div className="border-2 border-[var(--ink)] bg-[var(--accent)]/40 px-4 py-3 flex items-center justify-between gap-3">
           <span className="font-mono-label font-semibold text-[var(--ink)]">

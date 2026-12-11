@@ -107,9 +107,6 @@ function normalizeTokens(text: string): string[] {
 
 function fuzzyWordMatch(a: string, b: string): boolean {
   if (a === b) return true;
-  if (a.length >= 4 && b.length >= 4 && (a.startsWith(b.slice(0, 4)) || b.startsWith(a.slice(0, 4)))) {
-    return true;
-  }
   // Simple Levenshtein <= 1 for short typos (length >= 4)
   if (Math.abs(a.length - b.length) > 1 || a.length < 4) return false;
   let diffs = 0;
@@ -130,7 +127,7 @@ function fuzzyWordMatch(a: string, b: string): boolean {
       }
     }
   }
-  return true;
+  return diffs + (a.length - i) + (b.length - j) <= 1;
 }
 
 function fallbackJudgeAnswers(
@@ -149,7 +146,7 @@ function fallbackJudgeAnswers(
       remaining.splice(matchIndex, 1);
       hits++;
     }
-    return hits >= Math.min(clueTokens.size, Math.max(2, Math.ceil(clueTokens.size / 2)));
+    return clueTokens.size >= 2 && hits >= Math.max(2, Math.ceil(clueTokens.size * 2 / 3));
   });
 
   const correctCount = perQuestion.filter(Boolean).length;
